@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>현명한 선택, 나의 쇼핑 영수증</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #fdfbf7;
+            color: #334155;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .type-card {
+            transition: all 0.3s ease;
+        }
+        .type-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+
+        #game-wrapper { 
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Malgun Gothic', sans-serif; 
+            background: linear-gradient(135deg, #f3f4f6 0%, #e0f2fe 50%, #f0fdf4 100%); 
+            color: #334155;
+            text-align: center; 
+            padding: 40px 15px; 
+            border-radius: 32px;
+            line-height: 1.6;
+            margin: 0 auto;
+        }
+        #game-container { 
+            max-width: 720px; 
+            background: #ffffff; 
+            margin: 0 auto; 
+            padding: 40px 30px; 
+            border-radius: 32px; 
+            box-shadow: 0px 20px 40px rgba(148, 163, 184, 0.12); 
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        #game-container h1 { color: #1e293b; font-size: 26px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.5px; }
+        #game-container h2 { color: #64748b; font-size: 16px; margin-bottom: 30px; font-weight: 500; line-height: 1.5;}
+        
+        .game-screen { display: none; animation: fadeIn 0.35s ease-in-out; }
+        .game-screen.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .game-btn { 
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%); 
+            color: white; 
+            border: none; 
+            padding: 16px 36px; 
+            font-size: 17px; 
+            border-radius: 16px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3); 
+            margin: 8px; 
+        }
+        .game-btn:hover { 
+            background: linear-gradient(135deg, #059669 0%, #047857 100%); 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 22px rgba(16, 185, 129, 0.4); 
+        }
+        .game-btn:active { transform: translateY(-1px); }
+        .game-btn:disabled { 
+            background: #cbd5e1 !important; 
+            color: #94a3b8;
+            cursor: not-allowed; 
+            box-shadow: none !important; 
+            transform: none !important;
+        }
+        
+        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; }
+        
+        .game-card { 
+            background: #ffffff; 
+            border: 3px solid #f1f5f9; 
+            border-radius: 24px; 
+            padding: 24px 20px; 
+            cursor: pointer; 
+            font-size: 17px; 
+            font-weight: 700; 
+            color: #334155;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
+            line-height: 1.5; 
+            position: relative; 
+            box-shadow: 0 4px 6px rgba(148, 163, 184, 0.02);
+        }
+        .game-card:hover { 
+            border-color: #3b82f6; 
+            background-color: #f0f6ff; 
+            transform: translateY(-5px); 
+            box-shadow: 0 12px 24px rgba(59, 130, 246, 0.12); 
+        }
+        .game-card.completed { 
+            border-color: #10b981; 
+            background-color: #f0fdf4; 
+            box-shadow: 0 6px 14px rgba(16, 185, 129, 0.06);
+        }
+        .game-card span.emoji { 
+            font-size: 46px; 
+            display: block; 
+            margin-bottom: 10px; 
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .game-card:hover span.emoji { transform: scale(1.15) rotate(5deg); }
+        
+        .price-tag { 
+            display: inline-block; 
+            background-color: #f1f5f9; 
+            color: #475569; 
+            padding: 5px 14px; 
+            border-radius: 99px; 
+            font-size: 14px; 
+            margin-top: 10px; 
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .game-card:hover .price-tag { background-color: #3b82f6; color: white; }
+        
+        .check-badge { 
+            position: absolute; 
+            top: 12px; 
+            right: 12px; 
+            font-size: 18px; 
+            background: #ffffff;
+            border-radius: 50%;
+            padding: 3px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .criteria-card { padding: 32px 20px !important; font-size: 24px !important; font-weight: 800 !important; }
+        .criteria-card span { font-size: 44px; display: block; margin-bottom: 8px; }
+        
+        .criteria-price { border-color: #fed7aa; color: #ea580c; background-color: #fff7ed; }
+        .criteria-price:hover { border-color: #f97316; background-color: #ffedd5; }
+        .criteria-quality { border-color: #bbf7d0; color: #16a34a; background-color: #f0fdf4; }
+        .criteria-quality:hover { border-color: #10b981; background-color: #dcfce7; }
+        .criteria-design { border-color: #fbcfe8; color: #db2777; background-color: #fdf2f8; }
+        .criteria-design:hover { border-color: #ec4899; background-color: #fce7f3; }
+        .criteria-brand { border-color: #ddd6fe; color: #7c3aed; background-color: #f5f3ff; }
+        .criteria-brand:hover { border-color: #8b5cf6; background-color: #ede9fe; }
+        
+        .input-box { 
+            width: 100%; 
+            box-sizing: border-box;
+            padding: 16px; 
+            font-size: 17px; 
+            border: 2px solid #cbd5e1; 
+            border-radius: 16px; 
+            margin-bottom: 24px; 
+            outline: none; 
+            background-color: #f8fafc; 
+            text-align: center; 
+            font-weight: 600;
+            transition: all 0.25s ease;
+            color: #1e293b;
+        }
+        .input-box:focus { 
+            background-color: #ffffff; 
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+        
+        .hint-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; }
+        .hint-btn { 
+            background: #ffffff; 
+            border: 2px solid #e2e8f0; 
+            padding: 16px 20px; 
+            border-radius: 16px; 
+            cursor: pointer; 
+            font-size: 15px; 
+            text-align: left; 
+            transition: all 0.2s ease; 
+            line-height: 1.5; 
+            color: #475569;
+            font-weight: 500;
+        }
+        .hint-btn:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateX(5px); }
+        .hint-btn.custom-input-btn { background-color: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; font-weight: 700; }
+        .hint-btn.custom-input-btn:hover { background-color: #dbeafe; border-color: #93c5fd; }
+        
+        .profile-analysis-box {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            padding: 26px 22px;
+            margin: 25px 0;
+            text-align: left;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.01);
+        }
+        .profile-badge {
+            display: inline-block;
+            background: #3b82f6;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .profile-title { font-size: 20px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+        .profile-desc { font-size: 14.5px; color: #475569; font-weight: 500; line-height: 1.6; }
+        
+        .receipt-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            background-color: #ffffff; 
+            border-top: 3px double #cbd5e1; 
+            border-bottom: 3px double #cbd5e1; 
+            margin: 25px 0; 
+            text-align: left; 
+            font-size: 14px; 
+            table-layout: fixed; 
+        }
+        .receipt-table th, .receipt-table td { 
+            padding: 15px 12px; 
+            border-bottom: 1px dashed #e2e8f0; 
+            vertical-align: middle; 
+            word-break: keep-all; 
+            word-wrap: break-word; 
+        }
+        .receipt-table th { background-color: #f8fafc; color: #475569; font-weight: 700; text-align: center; border-bottom: 2px solid #e2e8f0;}
+        
+        #toast-msg {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #334155; color: white; padding: 12px 24px; border-radius: 8px;
+            font-weight: bold; z-index: 1000; display: none; opacity: 0; transition: opacity 0.3s;
+        }
+
+        @media (max-width: 640px) {
+            #game-container { padding: 24px 16px; border-radius: 24px; }
+            #game-container h1 { font-size: 21px; }
+            #game-container h2 { font-size: 14px; margin-bottom: 20px; }
+            .game-grid { grid-template-columns: 1fr; gap: 14px; }
+            .game-card { padding: 20px 16px; font-size: 16px; }
+            .game-card span.emoji { font-size: 40px; margin-bottom: 8px; }
+            .criteria-card { padding: 24px 16px !important; font-size: 20px !important; }
+            .criteria-card span { font-size: 38px; }
+            .game-btn { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 14px 20px; font-size: 16px; }
+            .input-box { padding: 14px; font-size: 15px; }
+            
+            .receipt-table { font-size: 13px; }
+            .receipt-table th, .receipt-table td { padding: 12px 6px; }
+            .receipt-table th:nth-child(1) { width: 22% !important; }
+            .receipt-table th:nth-child(2) { width: 34% !important; }
+            .receipt-table th:nth-child(3) { width: 16% !important; }
+            .receipt-table th:nth-child(4) { width: 28% !important; }
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+
+    <!-- Toast Message UI -->
+    <div id="toast-msg">알림 메시지</div>
+
+    <!-- 커스텀 Confirm 팝업 모달 -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-[100] hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl text-center border border-slate-200">
+            <div class="text-5xl mb-4">🤔</div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">이미 고른 물건입니다</h3>
+            <p class="text-slate-600 mb-6">선택을 다시 수정하시겠습니까?</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal(false)" class="flex-1 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold transition">취소</button>
+                <button onclick="closeConfirmModal(true)" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition shadow-md">다시 고르기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 학습 목표 팝업 모달 -->
+    <div id="objective-modal" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-[100] hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl text-center border border-slate-200">
+            <div class="text-5xl mb-4">🎯</div>
+            <h3 class="text-2xl font-900 text-slate-800 mb-4">오늘의 학습 목표</h3>
+            <p class="text-lg text-indigo-700 font-bold mb-8 leading-relaxed bg-indigo-50 p-4 rounded-xl break-keep">
+                "나만의 소비 기준에 따라 물건을 선택하고,<br>자신의 소비 패턴을 이해하며<br>서로 다른 소비 선택을 존중할 수 있다."
+            </p>
+            <button onclick="document.getElementById('objective-modal').classList.add('hidden')" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition shadow-md text-lg">확인했습니다</button>
+        </div>
+    </div>
+
+    <nav class="fixed top-0 w-full z-50 glass-morphism shadow-sm">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-xl font-900 text-indigo-600 tracking-tight">SHOPPING <span class="text-amber-600">RECEIPT</span></div>
+            <div class="hidden md:flex space-x-8 text-sm font-medium">
+                <a href="#intro" class="hover:text-indigo-600 transition">도입</a>
+                <a href="#process" class="hover:text-indigo-600 transition">활동안내</a>
+                <a href="#shopping-game-section" class="hover:text-indigo-600 transition text-indigo-600 font-bold">🎮 쇼핑게임</a>
+                <a href="#analysis" class="hover:text-indigo-600 transition">성향분석</a>
+                <a href="#summary" class="hover:text-indigo-600 transition">마무리</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="mt-20">
+        <!-- Hero Section -->
+        <section id="intro" class="min-h-[80vh] flex flex-col items-center justify-center px-6 text-center">
+            <div class="mb-4 px-4 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-bold uppercase tracking-widest">Project: Smart Choice</div>
+            <h1 class="text-4xl md:text-6xl font-900 mb-6 leading-tight">내 손에 <span class="text-indigo-600">1만 원</span>이 있다면?<br>여러분의 선택은 무엇인가요?</h1>
+            <p class="max-w-2xl text-lg text-slate-600 mb-10 leading-relaxed">
+                우리는 매일 수많은 선택을 합니다. 가격, 품질, 디자인... <br>
+                드림노트북 쇼핑 게임을 통해 나의 숨겨진 소비 패턴을 발견하고 <br>
+                진정한 '합리적 소비'의 의미를 찾아봅시다.
+            </p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <a href="#shopping-game-section" class="px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg">🎮 쇼핑 게임 시작하기</a>
+                <button onclick="document.getElementById('objective-modal').classList.remove('hidden')" class="px-8 py-3 bg-white text-indigo-600 border border-indigo-200 rounded-xl font-bold hover:bg-indigo-50 transition shadow-sm">학습 목표 확인</button>
+            </div>
+        </section>
+
+        <!-- Process Section -->
+        <section id="process" class="py-24 bg-white">
+            <div class="max-w-6xl mx-auto px-6">
+                <div class="mb-16 text-center">
+                    <h2 class="text-3xl font-800 mb-4">어떻게 활동하나요?</h2>
+                    <p class="text-slate-500">드림노트북을 활용한 6대 상품 쇼핑 게임의 진행 순서입니다.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <div class="relative p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                        <div class="absolute -top-4 left-6 w-10 h-10 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black shadow-md">1</div>
+                        <h3 class="mt-4 font-800 text-xl mb-2">게임 접속</h3>
+                        <p class="text-sm text-slate-500">아래의 쇼핑 게임 화면에서 직접 활동을 시작합니다.</p>
+                    </div>
+                    <div class="relative p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                        <div class="absolute -top-4 left-6 w-10 h-10 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black shadow-md">2</div>
+                        <h3 class="mt-4 font-800 text-xl mb-2">선택과 기록</h3>
+                        <p class="text-sm text-slate-500">6대 상품을 고르고, 구매 이유를 키보드로 정성껏 입력합니다.</p>
+                    </div>
+                    <div class="relative p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                        <div class="absolute -top-4 left-6 w-10 h-10 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black shadow-md">3</div>
+                        <h3 class="mt-4 font-800 text-xl mb-2">영수증 확인</h3>
+                        <p class="text-sm text-slate-500">발행된 종합 영수증을 보고 활동지에 내용을 옮겨 적습니다.</p>
+                    </div>
+                    <div class="relative p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                        <div class="absolute -top-4 left-6 w-10 h-10 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black shadow-md">4</div>
+                        <h3 class="mt-4 font-800 text-xl mb-2">성향 분석</h3>
+                        <p class="text-sm text-slate-500">나의 기준 개수를 세어보고 5가지 유형 중 내 모습을 찾습니다.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Game Section -->
+        <section id="shopping-game-section" class="py-24 bg-slate-100 border-y border-slate-200">
+            <div class="max-w-6xl mx-auto px-6 text-center mb-8">
+                <h2 class="text-3xl font-800 mb-2">🛍️ 나의 쇼핑 영수증 만들기</h2>
+                <p class="text-slate-500">아래 게임 화면에서 6가지 물건을 모두 선택하여 나만의 영수증을 완성해보세요.</p>
+            </div>
+
+            <!-- Game Wrapper (Namespaced) -->
+            <div id="game-wrapper">
+                <div id="game-container">
+                    <div id="screen-start" class="game-screen active">
+                        <span style="font-size: 60px;">🛍️</span>
+                        <h1>현명한 선택! 6대 상품 종합 쇼핑 게임</h1>
+                        <h2>6가지 종류의 물건을 모두 비교하고 골라보며,<br>나의 최종 쇼핑 리포트 영수증을 완성해 보아요!</h2>
+                        <button class="game-btn" onclick="nextScreen('screen-category')">쇼핑 시작하기 🎮</button>
+                    </div>
+
+                    <div id="screen-category" class="game-screen">
+                        <h1>🛒 쇼핑할 물건을 선택하세요 (6가지 모두 완료하기!)</h1>
+                        <h2 id="category-progress">현재 진행 상황: 0 / 6 완료</h2>
+                        
+                        <div id="reselect-warning" class="hidden text-amber-600 text-sm font-bold mb-4 bg-amber-50 p-2 rounded">
+                            이미 고른 물건을 다시 선택했습니다. 새로운 이유로 덮어씌워집니다!
+                        </div>
+
+                        <div class="game-grid">
+                            <div class="game-card" id="cat-stationery" onclick="showComparison('stationery')"><span class="emoji">✏️</span>문구류 (필통)</div>
+                            <div class="game-card" id="cat-bag" onclick="showComparison('bag')"><span class="emoji">🎒</span>가방 (책배낭)</div>
+                            <div class="game-card" id="cat-accessory" onclick="showComparison('accessory')"><span class="emoji">💍</span>액세서리 (반지)</div>
+                            <div class="game-card" id="cat-electronics" onclick="showComparison('electronics')"><span class="emoji">🎧</span>전자기기 (헤드폰)</div>
+                            <div class="game-card" id="cat-clothes" onclick="showComparison('clothes')"><span class="emoji">👕</span>의류 (후드티)</div>
+                            <div class="game-card" id="cat-sports" onclick="showComparison('sports')"><span class="emoji">🛴</span>스포츠 (킥보드)</div>
+                        </div>
+                        <br><br>
+                        <button class="game-btn" id="view-result-btn" style="background-color: #2196f3; box-shadow: 0 5px 15px rgba(33,150,243,0.3);" onclick="showFinalResult()" disabled>종합 영수증 확인하기 🧾</button>
+                    </div>
+
+                    <div id="screen-compare" class="game-screen">
+                        <h1>⚖️ 마음에 드는 상품을 하나만 골라보세요!</h1>
+                        <h2 id="compare-subtitle">두 상품의 가격과 특징을 잘 비교해보세요.</h2>
+                        <div class="game-grid">
+                            <div class="game-card" id="opt1-card" onclick="selectProduct(1)">
+                                <span class="emoji" id="opt1-emoji">✏️</span>
+                                <span id="opt1-name">상품A</span><br>
+                                <span id="opt1-desc" style="font-size:13px; color:#64748b; font-weight:normal;">특징</span><br>
+                                <span class="price-tag" id="opt1-price">0원</span>
+                            </div>
+                            <div class="game-card" id="opt2-card" onclick="selectProduct(2)">
+                                <span class="emoji" id="opt2-emoji">✏️</span>
+                                <span id="opt2-name">상품B</span><br>
+                                <span id="opt2-desc" style="font-size:13px; color:#64748b; font-weight:normal;">특징</span><br>
+                                <span class="price-tag" id="opt2-price">0원</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="screen-criteria" class="game-screen">
+                        <h1>🤔 이 상품을 고른 가장 중요한 기준은?</h1>
+                        <h2>방금 두 상품 중에서 이 물건을 선택한 핵심 이유를 골라주세요.</h2>
+                        <div class="game-grid">
+                            <div class="game-card criteria-card criteria-price" onclick="selectCriteria('가격')"><span>💰</span>가격</div>
+                            <div class="game-card criteria-card criteria-quality" onclick="selectCriteria('품질')"><span>🛠️</span>품질</div>
+                            <div class="game-card criteria-card criteria-design" onclick="selectCriteria('디자인')"><span>❤️</span>디자인</div>
+                            <div class="game-card criteria-card criteria-brand" onclick="selectCriteria('브랜드')"><span>⭐</span>브랜드</div>
+                        </div>
+                    </div>
+
+                    <div id="screen-reason" class="game-screen">
+                        <h1>✍️ 선택한 이유를 문장으로 완성해봐요</h1>
+                        <h2>원하는 보기 단추를 누르거나, 내 생각을 직접 입력창에 입력하세요!</h2>
+                        
+                        <div id="reason-error" class="hidden text-red-500 text-sm font-bold mb-2">이유를 직접 입력하거나 아래 추천 문장을 클릭해 주세요! 😊</div>
+                        <input type="text" id="reason-input" class="input-box" placeholder="여기에 내 생각을 직접 입력해도 좋아요!">
+                        
+                        <div class="hint-container" id="hint-buttons-area"></div>
+                        <button class="game-btn" onclick="submitReason()">상점 메뉴로 돌아가기 ↩️</button>
+                    </div>
+
+                    <div id="screen-result" class="game-screen">
+                        <span style="font-size: 50px;">🧾</span>
+                        <h1>나의 6대 상품 종합 쇼핑 영수증</h1>
+                        <h2>내가 채워 넣은 전체 쇼핑 성향 리포트입니다. 활동지에 적고 비교해봐요!</h2>
+                        
+                        <div id="analysis-dashboard"></div>
+
+                        <table class="receipt-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 15%;">종류</th>
+                                    <th style="width: 28%;">내가 고른 물건 (가격)</th>
+                                    <th style="width: 12%;">기준</th>
+                                    <th style="width: 45%;">그렇게 고른 이유</th>
+                                </tr>
+                            </thead>
+                            <tbody id="receipt-body"></tbody>
+                        </table>
+                        <p style="font-weight: bold; color: #2563eb; font-size: 16px; margin-bottom: 20px;">사람마다 고르는 기준이 다름을 인정하는 멋진 소비자가 됩시다! 👍</p>
+                        <div>
+                            <button class="game-btn" style="background-color: #2196f3; box-shadow:0 4px 12px rgba(33,150,243,0.25);" onclick="copyResultLink()">🔗 결과 링크 복사하기</button>
+                            <button class="game-btn" style="background-color: #e53e3e; box-shadow:0 4px 12px rgba(229,62,62,0.25);" onclick="resetAllGame()">🔄 처음부터 다시 하기</button>
+                        </div>
+                        
+                        <!-- Fallback for link copy if clipboard fails -->
+                        <div id="share-fallback" class="hidden mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                            <p class="text-sm text-slate-600 mb-2">아래 링크를 직접 복사하여 공유하세요:</p>
+                            <input type="text" id="share-url-input" class="w-full p-2 border rounded text-xs text-slate-500" readonly onclick="this.select()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-8">
+                <a href="#analysis" class="inline-block px-6 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-full font-bold hover:bg-indigo-50 transition shadow-sm">⬇️ 내 성향 더 자세히 알아보기</a>
+            </div>
+        </section>
+
+        <!-- Analysis Section -->
+        <section id="analysis" class="py-24 bg-white">
+            <div class="max-w-6xl mx-auto px-6">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl font-800 mb-4">나의 소비 성향 리포트 분석</h2>
+                    <p class="text-slate-500 max-w-2xl mx-auto">선택의 기준에 따라 우리는 서로 다른 소비 모습을 보입니다. 5가지 유형 중 나는 어디에 가까울까요? 카드를 클릭하여 상세 내용을 확인해보세요.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+                    <!-- Type Selector -->
+                    <div class="space-y-4">
+                        <button onclick="updateAnalysis(0)" id="btn-0" class="type-card w-full text-left p-6 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-indigo-300 shadow-sm flex items-center gap-6">
+                            <span class="text-3xl">⚖️</span>
+                            <div>
+                                <h3 class="font-800 text-lg">스마트 균형 소비자 (균형파)</h3>
+                                <p class="text-sm text-slate-500">모든 기준을 조화롭게 고려하는 정석 소비자</p>
+                            </div>
+                        </button>
+                        <button onclick="updateAnalysis(1)" id="btn-1" class="type-card w-full text-left p-6 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-indigo-300 shadow-sm flex items-center gap-6">
+                            <span class="text-3xl">💰</span>
+                            <div>
+                                <h3 class="font-800 text-lg">가성비 실속형 소비자 (실속파)</h3>
+                                <p class="text-sm text-slate-500">지출을 아끼고 돈의 가치를 극대화하는 지혜</p>
+                            </div>
+                        </button>
+                        <button onclick="updateAnalysis(2)" id="btn-2" class="type-card w-full text-left p-6 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-indigo-300 shadow-sm flex items-center gap-6">
+                            <span class="text-3xl">🛠️</span>
+                            <div>
+                                <h3 class="font-800 text-lg">퀄리티 마스터 소비자 (품질파)</h3>
+                                <p class="text-sm text-slate-500">오래 쓸 수 있는 가치를 알아보는 안목</p>
+                            </div>
+                        </button>
+                        <button onclick="updateAnalysis(3)" id="btn-3" class="type-card w-full text-left p-6 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-indigo-300 shadow-sm flex items-center gap-6">
+                            <span class="text-3xl">❤️</span>
+                            <div>
+                                <h3 class="font-800 text-lg">트렌디 감성파 소비자 (감성파)</h3>
+                                <p class="text-sm text-slate-500">개성과 디자인을 사랑하는 아티스트</p>
+                            </div>
+                        </button>
+                        <button onclick="updateAnalysis(4)" id="btn-4" class="type-card w-full text-left p-6 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-indigo-300 shadow-sm flex items-center gap-6">
+                            <span class="text-3xl">⭐</span>
+                            <div>
+                                <h3 class="font-800 text-lg">신뢰 중심 정품 소비자 (명품형)</h3>
+                                <p class="text-sm text-slate-500">안전과 브랜드 가치를 중시하는 전략가</p>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Visual Analysis -->
+                    <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-100 sticky top-32">
+                        <div id="detail-header" class="mb-6 pb-6 border-b border-slate-100">
+                            <div id="type-icon" class="text-5xl mb-4 text-center">⚖️</div>
+                            <h3 id="type-title" class="text-2xl font-900 text-center mb-2">스마트 균형 소비자</h3>
+                            <p id="type-summary" class="text-center text-indigo-600 font-bold mb-4">"모든 기준을 조화롭게 고려하는 소비자"</p>
+                        </div>
+                        
+                        <div class="chart-container mb-8">
+                            <canvas id="analysisChart"></canvas>
+                        </div>
+
+                        <div id="type-desc-box" class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                            <h4 class="font-bold text-slate-700 mb-2">💡 어떤 특징이 있나요?</h4>
+                            <p id="type-description" class="text-sm leading-relaxed text-slate-600 italic">
+                                어느 한쪽에 치우치지 않고 가격, 품질, 디자인, 브랜드를 상황에 맞게 꼼꼼히 조율하여 선택하는 성숙한 안목을 가진 유형입니다. 합리적 소비 습관의 가장 정석적인 모습을 보여줍니다.
+                            </p>
+                            <div class="mt-4 pt-4 border-t border-slate-200">
+                                <span class="text-xs font-bold text-slate-400 uppercase">도출 조건</span>
+                                <p id="type-condition" class="text-sm font-semibold text-slate-700">특정 기준에 치우치지 않고 골고루 선택했을 때</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary Section -->
+        <section id="summary" class="py-24 bg-slate-50 relative overflow-hidden">
+            <div class="max-w-4xl mx-auto px-6 text-center">
+                <h2 class="text-3xl font-800 mb-12">오늘의 핵심 정리</h2>
+                
+                <div class="p-12 bg-amber-50 rounded-[40px] border-4 border-dashed border-amber-200 relative z-10">
+                    <div class="text-6xl mb-6">📢</div>
+                    <h3 class="text-2xl md:text-3xl font-900 text-amber-900 mb-6">합리적 소비란?</h3>
+                    
+                    <!-- 퀴즈 입력 영역 -->
+                    <div id="quiz-container">
+                        <p class="text-xl md:text-2xl text-amber-800 leading-relaxed font-medium mb-6 flex flex-wrap items-center justify-center gap-2">
+                            <span>"상황과 필요에 맞게</span>
+                            <input type="text" id="final-answer-input" class="w-64 px-2 py-1 text-center border-b-4 border-indigo-400 bg-white focus:outline-none focus:border-indigo-600 font-900 text-indigo-600 transition-all placeholder:text-slate-400 placeholder:font-normal rounded-t-md shadow-inner text-lg" placeholder="초성 힌트: ㅈㅅㅁㅇㄱㅈ (6글자)" onkeypress="if(event.key === 'Enter') checkFinalAnswer()">
+                            <span>을(를) 세우는 것"</span>
+                        </p>
+                        <button onclick="checkFinalAnswer()" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-bold transition shadow-md mt-4">정답 확인하기</button>
+                    </div>
+
+                    <!-- 정답 맞췄을 때 나타날 영역 -->
+                    <div id="success-container" class="hidden">
+                        <p class="text-xl md:text-2xl text-amber-800 leading-relaxed font-medium mb-6">
+                            "상황과 필요에 맞게 <span class="text-indigo-600 font-900 underline underline-offset-8">자신만의 기준</span>을 세우는 것"
+                        </p>
+                        <p class="text-indigo-600 font-bold text-lg animate-bounce inline-block bg-indigo-50 px-6 py-2 rounded-full">🎉 훌륭해요! 현명한 소비자가 될 준비 완료! 🎉</p>
+                    </div>
+
+                    <div class="mt-8 pt-8 border-t border-amber-200">
+                        <p class="text-slate-600">서로 다른 소비 패턴을 존중하고 이해하는 태도가 중요합니다.</p>
+                    </div>
+                </div>
+
+                <div class="mt-20">
+                    <p class="text-slate-400 text-sm mb-4">참관해주신 학부모님께 감사 인사를 전하며 수업을 마칩니다.</p>
+                    <div class="w-16 h-1 bg-slate-200 mx-auto rounded-full"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="py-12 bg-slate-900 text-white text-center">
+        <div class="max-w-6xl mx-auto px-6">
+            <p class="text-slate-500 text-sm mb-2">&copy; 2024 Smart Shopping Receipt Project. All rights reserved.</p>
+            <p class="text-slate-300 font-bold uppercase tracking-widest text-xs">Dream Notebook Series</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 소비 성향 차트 데이터 및 기능 (Main Page)
+        // ==========================================
+        const typesData = [
+            {
+                title: "스마트 균형 소비자",
+                summary: "모든 기준을 조화롭게 고려하는 소비자",
+                icon: "⚖️",
+                condition: "가장 많이 선택한 기준의 개수가 2개 이하일 때",
+                description: "어느 한쪽에 치우치지 않고 가격, 품질, 디자인, 브랜드를 상황에 맞게 꼼꼼히 조율하여 선택하는 성숙한 안목을 가진 유형입니다. 합리적 소비 습관의 가장 정석적인 모습을 보여줍니다.",
+                stats: [8, 8, 8, 8, 10]
+            },
+            {
+                title: "가성비 실속형 소비자",
+                summary: "지출을 아끼는 현명한 소비자",
+                icon: "💰",
+                condition: "'가격'을 3개 이상 선택했을 때",
+                description: "제한된 예산 안에서 돈의 가치를 극대화할 줄 아는 경제적인 지혜가 빛나는 유형입니다. 충동구매를 줄이고 용돈을 저축하는 능력이 가장 뛰어난 성향입니다.",
+                stats: [10, 5, 4, 3, 4]
+            },
+            {
+                title: "퀄리티 마스터 소비자",
+                summary: "오래 쓸 수 있는 가치를 알아보는 소비자",
+                icon: "🛠️",
+                condition: "'품질'을 3개 이상 선택했을 때",
+                description: "물건 하나를 사더라도 튼튼함, 내구성, 성분, 실용성을 제일 먼저 눈여겨보는 유형입니다. 당장 돈을 조금 더 내더라도 장기적으로 더 이득이 되는 투자를 할 줄 아는 장기적 안목을 가지고 있습니다.",
+                stats: [4, 10, 3, 5, 4]
+            },
+            {
+                title: "트렌디 감성파 소비자",
+                summary: "개성과 디자인을 사랑하는 아티스트형 소비자",
+                icon: "❤️",
+                condition: "'디자인'을 3개 이상 선택했을 때",
+                description: "자신의 매력을 표현해 주는 예쁜 색상, 일러스트, 유행하는 스타일을 중요하게 생각하는 유형입니다. 물건을 소유함으로써 얻는 심리적 만족감과 행복을 통해 삶의 질을 높일 줄 아는 감각적인 성향입니다.",
+                stats: [3, 4, 10, 4, 5]
+            },
+            {
+                title: "신뢰 중심 정품 소비자",
+                summary: "안전과 브랜드 신뢰도를 중시하는 소비자",
+                icon: "⭐",
+                condition: "'브랜드'를 3개 이상 선택했을 때",
+                description: "수많은 사람이 인증한 유명 마크, 기업의 역사, 그리고 신속한 사후관리(AS) 시스템이 주는 보장된 가치를 높게 평가하는 유형입니다. 실패 확률이 가장 적은 안전하고 대중적인 소비를 지향하는 전략적 성향입니다.",
+                stats: [4, 6, 4, 10, 3]
+            }
+        ];
+
+        let myChart;
+
+        function initChart() {
+            const ctx = document.getElementById('analysisChart').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['가격', '품질', '디자인', '브랜드', '균형성'],
+                    datasets: [{
+                        label: '성향 점수',
+                        data: typesData[0].stats,
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderColor: 'rgb(99, 102, 241)',
+                        pointBackgroundColor: 'rgb(99, 102, 241)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(99, 102, 241)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { display: true },
+                            suggestedMin: 0,
+                            suggestedMax: 10,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+            updateAnalysis(0);
+        }
+
+        function updateAnalysis(index) {
+            const data = typesData[index];
+            document.getElementById('type-icon').innerText = data.icon;
+            document.getElementById('type-title').innerText = data.title;
+            document.getElementById('type-summary').innerText = `"${data.summary}"`;
+            document.getElementById('type-description').innerText = data.description;
+            document.getElementById('type-condition').innerText = data.condition;
+
+            for(let i=0; i<5; i++) {
+                const btn = document.getElementById(`btn-${i}`);
+                if(i === index) {
+                    btn.classList.add('border-indigo-500', 'bg-indigo-50');
+                    btn.classList.remove('bg-slate-50', 'border-transparent');
+                } else {
+                    btn.classList.remove('border-indigo-500', 'bg-indigo-50');
+                    btn.classList.add('bg-slate-50', 'border-transparent');
+                }
+            }
+
+            myChart.data.datasets[0].data = data.stats;
+            myChart.update();
+        }
+
+        // 공통 UI Toast Message 띄우기
+        function showToast(message) {
+            const toast = document.getElementById('toast-msg');
+            toast.innerText = message;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.opacity = 1; }, 10);
+            setTimeout(() => {
+                toast.style.opacity = 0;
+                setTimeout(() => { toast.style.display = 'none'; }, 300);
+            }, 3000);
+        }
+
+        // ==========================================
+        // 2. 쇼핑 게임 기능 데이터 및 로직
+        // ==========================================
+        const productsData = {
+            stationery: { title: '✏️ 필통 쇼핑', opt1: { name: '기본 무지 필통', emoji: '✏️', desc: '심플하고 평범함', price: '2,000원' }, opt2: { name: '인기 캐릭터 필통', emoji: '💝', desc: '요즘 유행하고 화려함', price: '9,900원' } },
+            bag: { title: '🎒 가방 쇼핑', opt1: { name: '무지 천 에코백 가방', emoji: '👜', desc: '가볍고 아주 저렴한 가방', price: '3,500원' }, opt2: { name: '내셔널지오그래픽 백팩', emoji: '🎒', desc: '수납공간이 많고 유행하는 책가방', price: '129,000원' } },
+            accessory: { title: '💍 패션 반지 쇼핑', opt1: { name: '문구점 뽑기 반지', emoji: '🪙', desc: '가볍고 아기자기함', price: '500원' }, opt2: { name: '백화점 실버 반지', emoji: '💍', desc: '은으로 반짝이고 고급스러움', price: '29,000원' } },
+            electronics: { title: '🎧 무선 헤드폰 쇼핑', opt1: { name: '기본 가성비 헤드폰', emoji: '🎧', desc: '단순 소리 재생용 줄 이어폰', price: '5,000원' }, opt2: { name: '유명 브랜드 블루투스 헤드폰', emoji: '🎵', desc: '음질 최고, 무선 기능 탑재', price: '180,000원' } },
+            clothes: { title: '🧥 후드티 쇼핑', opt1: { name: '쇼핑몰 기본 후드티', emoji: '👕', desc: '무난하게 매일 입기 좋음', price: '15,000원' }, opt2: { name: '유명 스포츠 브랜드 후드티', emoji: '🧥', desc: '멋진 정품 로고 자수 처리', price: '79,000원' } },
+            sports: { title: '🛴 킥보드 쇼핑', opt1: { name: '중고마켓 가성비 킥보드', emoji: '🛹', desc: '기스는 있지만 바퀴 잘 구름', price: '10,000원' }, opt2: { name: '신상 LED 불빛 킥보드', emoji: '🛴', desc: '새 상품, 바퀴 불빛 작동됨', price: '85,000원' } }
+        };
+        
+        const categoryNames = { stationery: '✏️ 문구류', bag: '🎒 가방', accessory: '💍 액세서리', electronics: '🎧 전자기기', clothes: '🧥 의류', sports: '🛴 스포츠' };
+        
+        const splitReasonsData = {
+            stationery: {
+                opt1: [
+                    { type: '가격', text: '학용품에 많은 돈을 쓰기보다 가격이 저렴한 필통을 사서 소중한 내 용돈을 아끼고 싶어.' },
+                    { type: '가격', text: '필통은 필기구만 담으면 되니까 가장 싼 것을 골라 남은 돈으로 다른 학용품을 더 많이 사고 싶어.' },
+                    { type: '가격', text: '기능은 똑같은데 가격이 훨씬 싸니까 잃어버리거나 망가져도 큰 부담이 없을 것 같아서 골랐어.' },
+                    { type: '가격', text: '비싼 필통을 사는 것보다 이 가성비 좋은 필통을 사고 남은 돈으로 저축을 하는 게 유익하다고 봐.' },
+                    { type: '품질', text: '천 재질이 질기고 지퍼가 튼튼해서 부서지거나 고장 날 걱정 없이 오래 쓸 수 있을 것 같아.' },
+                    { type: '품질', text: '더러워지면 세탁기에 넣고 팍팍 빨 수 있는 실용적이고 단단한 재질이라 오랫동안 깨끗하게 쓰기 좋아.' },
+                    { type: '품질', text: '안감 처리가 깔끔하게 되어 있어서 연필심이 부러지거나 필통 내부가 쉽게 뚫리지 않을 것 같아 안정적이야.' },
+                    { type: '품질', text: '장식품이 주렁주렁 달리지 않아 떨어뜨려도 깨질 위험이 없고 변형이 없는 질긴 구조라 만족스러워.' },
+                    { type: '디자인', text: '화려함보다는 오래 보아도 쉽게 질리지 않는 깔끔하고 심플한 멋이 내 취향에 딱 맞아서 골랐어.' },
+                    { type: '디자인', text: '색상이 차분하고 낙서나 스티커, 와펜으로 나만의 개성 있는 필통을 직접 꾸미기 좋을 것 같아.' },
+                    { type: '디자인', text: '요란한 그림이 없어서 수업 시간에 공부할 때 시선을 빼앗기지 않고 집중하는 데 도움이 돼.' },
+                    { type: '디자인', text: '질리지 않는 무지 감성의 기본 디자인이라 유행에 상관없이 매년 무난하게 들고 다닐 수 있어.' },
+                    { type: '브랜드', text: '화려한 메이커 이름값보다는 기본 기능에 집중한 담백함이 학생용으로 가장 실속 있고 매력적이야.' },
+                    { type: '브랜드', text: '유명 상표의 거품을 뺀 기본에 충실한 국산 생활 문구 제품이라 안심하고 쓸 수 있어서 좋아.' },
+                    { type: '브랜드', text: '특정 브랜드의 유행을 타지 않는 대중적이고 친근한 문구 스타일이라 누구에게나 잘 어울려.' },
+                    { type: '브랜드', text: '과도한 광고를 하지 않고 정직하게 물건을 만드는 신뢰할 수 있는 실속형 제조사 제품이라 선택했어.' }
+                ],
+                opt2: [
+                    { type: '가격', text: '조금 비싸더라도 그만큼 예쁘고 매일 소장하는 만족감의 가치가 크기 때문에 투자할 만하다고 생각해.' },
+                    { type: '가격', text: '금액은 좀 나가지만 나를 위한 특별한 선물을 한다는 생각으로 용돈을 모아 가치 있게 쓰고 싶어.' },
+                    { type: '가격', text: '처음 살 때 제대로 된 가격을 주고 사면 애착이 생겨서 더 잃어버리지 않고 소중히 관리할 수 있어.' },
+                    { type: '가격', text: '매일 학교에서 수없이 사용하는 주력 학용품인 만큼 이 정도 금액을 지불할 용의가 충분히 있어.' },
+                    { type: '품질', text: '지퍼나 내부 마감이 튼튼하고, 필기구를 종류별로 꽂을 수 있는 내부 가림막이 잘 되어 있어 편리해.' },
+                    { type: '품질', text: '겉면 방수 처리가 잘 되어 있고 내부 쿠션감이 좋아서 소중한 내 비싼 필기구들을 잘 보호해 줄 것 같아.' },
+                    { type: '품질', text: '바느질 땀수가 촘촘하고 쉽게 형태가 찌그러지지 않는 고급 외장재를 사용하여 튼튼함이 돋보여.' },
+                    { type: '품질', text: '정품이라 유해 물질 검사도 완료되었을 것이고, 지퍼 부속품 하나까지 뻑뻑함 없이 부드럽게 열려.' },
+                    { type: '디자인', text: '매일 책상 위에 두고 보며 공부할 물건이니까 내 마음에 쏙 드는 유행하고 귀여운 그림이어야 해.' },
+                    { type: '디자인', text: '색감이 정말 예쁘고 아기자기해서 필통을 볼 때마다 기분이 좋아지고 공부하고 싶은 의욕이 생겨.' },
+                    { type: '디자인', text: '친구들의 시선을 사로잡는 화려하고 독특한 입체 디자인이라 내 개성을 뽐내기에 안성맞춤이야.' },
+                    { type: '디자인', text: '최신 유행하는 캐릭터와 트렌디한 일러스트가 들어가 있어 보기만 해도 소장 욕구가 가득 차올라.' },
+                    { type: '브랜드', text: '친구들 사이에서 인기가 많고 소장 가치를 인정받는 유명 정품 캐릭터 회사 제품이라 믿음이 가.' },
+                    { type: '브랜드', text: '모두가 다 아는 핫한 문구 브랜드 제품이라 가지고 다니면 유행에 뒤처지지 않는 느낌이 들어 뿌듯해.' },
+                    { type: '브랜드', text: '브랜드 고유의 철저한 사후 관리나 고객 지원이 보장되어서 문제 발생 시 조치를 받기 쉬워.' },
+                    { type: '브랜드', text: '오랫동안 완성도 높은 캐릭터 상품을 만들어온 메이커라 확실히 디테일이 살아있다고 느껴.' }
+                ]
+            },
+            bag: {
+                opt1: [
+                    { type: '가격', text: '소지품을 가볍게 담아 다니는 가방이라 큰 돈을 들이지 않는 가성비가 최고라고 생각해서 골랐어.' },
+                    { type: '가격', text: '가방 가격을 최대한 아끼고, 대신 가방 안에 넣을 책이나 다른 유익한 물건을 사는 게 더 현명해.' },
+                    { type: '가격', text: '저렴한 가격 덕분에 매일 험하게 들고 다녀도, 바닥에 막 놓아도 심리적으로 부담이 전혀 없어.' },
+                    { type: '가격', text: '가격이 엄청 착하니까 나중에 질리면 다른 색상으로 부담 없이 새로 바꿀 수 있어서 경제적이야.' },
+                    { type: '품질', text: '얇아 보여도 천 에코백이라 아주 가벼우면서도 막 쓰기 편하고 오염 시 세탁하기도 아주 편해.' },
+                    { type: '품질', text: '접어서 주머니나 다른 가방에 쏙 넣을 수도 있고 어깨 끈이 넓어서 은근히 무거운 짐도 잘 버텨.' },
+                    { type: '품질', text: '질긴 코튼 천 재질이라 뾰족한 물건에 긁혀도 스크래치가 잘 나지 않는 실속형 가방이야.' },
+                    { type: '품질', text: '지퍼 같은 고장 날 부속품 자체가 없는 단순한 통짜 구조라 오히려 고장 없이 평생 쓸 수 있어.' },
+                    { type: '디자인', text: '어떤 옷에도 다 잘 어울리는 무난하고 베이직한 내추럴 캐주얼 스타일을 연출할 수 있어서 좋아.' },
+                    { type: '디자인', text: '아무 무늬가 없는 깔끔함이 오히려 더 세련되어 보이고 쉽게 질리지 않아서 오랫동안 정이 가.' },
+                    { type: '디자인', text: '자연스러운 핏이 연출되어 꾸민 듯 안 꾸민 듯한 자연스러운 데일리 룩을 완성해 주기 때문이야.' },
+                    { type: '디자인', text: '가방 겉면에 내가 좋아하는 배지나 키링을 마음껏 달아 나만의 유일한 스타일로 리폼하기 편해.' },
+                    { type: '브랜드', text: '화려한 상표 로고가 박힌 것보다 조용하고 아는 사람만 아는 미니멀한 노브랜드의 매력이 마음에 들어.' },
+                    { type: '브랜드', text: '비싼 로고 값이 포함되지 않은 정직한 가격으로 유통되는 기본 제품이라 거품이 없어서 선호해.' },
+                    { type: '브랜드', text: '특정 브랜드의 이미지가 고착되지 않아서 자유로운 나만의 분위기를 연출하기에 가장 적합해.' },
+                    { type: '브랜드', text: '유명세에 기대지 않고 오직 가방 본연의 담아내는 역할에 집중한 철학이 마음에 와닿았어.' }
+                ],
+                opt2: [
+                    { type: '가격', text: '가방은 한 번 사면 오랫동안 매일 메고 다니니까 처음부터 제대로 투자해서 좋은 걸 사는 게 이득이야.' },
+                    { type: '가격', text: '값어치를 톡톡히 하는 완벽한 기능성 가방이라 조금 비싸더라도 과감하게 선택할 가치가 있어.' },
+                    { type: '가격', text: '매일 나의 척추와 어깨 건강을 책임져줄 보호 장비라 생각하면 이 정도 투자는 전혀 아깝지 않아.' },
+                    { type: '가격', text: '싼 가방 여러 개 사서 금방 버리는 것보다 비싼 명품 가방 하나로 오래 메는 게 오히려 돈을 아껴.' },
+                    { type: '품질', text: '무거운 책을 잔뜩 넣어도 등판과 어깨 패드를 탄탄하게 받쳐줘서 자세가 무너지지 않고 편안해.' },
+                    { type: '품질', text: '노트북, 필기구, 텀블러 공간이 완벽히 분리되어 있고, 생활 방수 재질이라 비가 와도 끄떡없어.' },
+                    { type: '품질', text: '등판에 메쉬 소재가 적용되어 여름철에도 땀이 잘 차지 않고 쾌적한 착용감을 유지해 주어 우수해.' },
+                    { type: '품질', text: '지퍼 부속품이나 버클이 군용 장비처럼 견고하게 만들어져서 험한 야외 활동에도 절대 파손되지 않아.' },
+                    { type: '디자인', text: '등교할 때나 외출할 때 사람들의 시선을 사로잡는 입체적이고 트렌디한 멋진 외관을 가졌기 때문이야.' },
+                    { type: '디자인', text: '요즘 학생들 사이에서 가장 핫한 핏과 고급스러운 패널 색상 배합이 내 패션 센스를 올려줘.' },
+                    { type: '디자인', text: '기능성 아웃도어 스타일이면서도 일상복에 매치했을 때 스포티하고 에너제틱한 느낌을 물씬 풍겨.' },
+                    { type: '디자인', text: '가방의 각이 무너지지 않고 예쁘게 잡혀 있어서 물건을 적게 넣어도 늘 멋진 형태를 유지해.' },
+                    { type: '브랜드', text: '누구나 인정하는 검증된 아웃도어 전문 명품 브랜드라 신뢰가 가고 메고 다니면 자신감이 생겨.' },
+                    { type: '브랜드', text: '유명 브랜드만의 철저한 평생 무상 사후 관리(AS) 시스템이 보장되니까 의심 없이 믿고 살 수 있어.' },
+                    { type: '브랜드', text: '오랜 역사와 탐험 정신을 담은 브랜드 고유의 멋진 로고가 가방 정중앙에 있어서 소장 가치가 커.' },
+                    { type: '브랜드', text: '품질과 안전성 측면에서 엄격한 검사를 거친 대기업 브랜드 제품이라 믿음직스러워서 선택했어.' }
+                ]
+            },
+            accessory: {
+                opt1: [
+                    { type: '가격', text: '가볍게 기분 전환용으로 장착하는 패션 소품이라 비싼 돈을 들일 필요가 전혀 없다고 느껴져.' },
+                    { type: '가격', text: '잃어버려도 속상하지 않을 만큼 가격이 엄청 저렴해서 부담 없이 여러 개 사서 매일 바꾸기 좋아.' },
+                    { type: '가격', text: '단돈 몇백 원으로 소소한 뽑기의 재미와 만족감을 동시에 누릴 수 있는 최고의 가성비 제품이야.' },
+                    { type: '가격', text: '용돈이 부족한 학생 신분에 장신구에 과한 지출을 하는 것보다 이 제품이 훨씬 지혜로운 소비야.' },
+                    { type: '품질', text: '아주 가볍고 깨지지 않는 플라스틱 성분이라 주머니에 툭 넣어 다니며 장난감처럼 편하게 다뤄.' },
+                    { type: '품질', text: '반지 링 부분이 부드럽고 잘 늘어나는 구조라 손가락 굵기에 상관없이 누구나 편하게 맞출 수 있어.' },
+                    { type: '품질', text: '물에 젖어도 녹슬거나 변색될 염려가 전혀 없는 소재라 손을 씻을 때도 빼놓을 필요가 없어.' },
+                    { type: '품질', text: '날카로운 모서리 없이 둥글둥글하게 마감 처리되어 있어 착용하고 활동할 때 상처 입을 일이 없어.' },
+                    { type: '디자인', text: '아기자기하고 키치한 아동 감성이 독특해서 평소와 다른 귀여운 포인트를 주기에 딱 좋아.' },
+                    { type: '디자인', text: '장난기 가득하고 톡톡 튀는 모양이라 친구들과 우정 템으로 가볍게 맞춰 나눠 끼기에 최고야.' },
+                    { type: '디자인', text: '레트로한 문방구 감성의 개성 넘치는 디자인이라 남들과 차별화되는 특별한 매력이 있어.' },
+                    { type: '디자인', text: '알록달록하고 통통 튀는 반짝이 색감이 내 밝고 활기찬 분위기와 잘 어울리는 것 같아.' },
+                    { type: '브랜드', text: '메이커가 없어도 추억의 문방구 감성 자체의 신선함과 소소한 재미가 더 가치 있다고 생각해.' },
+                    { type: '브랜드', text: '대형 브랜드의 획일화된 상품보다 시장에서 우연히 발견한 보물 같은 상표 없는 소박함이 좋아.' },
+                    { type: '브랜드', text: '브랜드 이름을 따지지 않는 자유분방하고 편안한 나만의 스트릿 스타일소비를 지향하기 때문이야.' },
+                    { type: '브랜드', text: '광고비로 비싸진 브랜드 제품 대신 가치를 이름이 아닌 제품 자체의 재미로 평가하고 싶어.' }
+                ],
+                opt2: [
+                    { type: '가격', text: '내 몸에 직접 소장하는 주얼리는 가격이 나가더라도 오래 간직할 수 있는 진짜를 사고 싶어.' },
+                    { type: '가격', text: '유행 타서 자주 바꾸기보다 제대로 된 명품 액세서리 하나로 소중히 간직하는 게 더 이득이야.' },
+                    { type: '가격', text: '가격이 높은 만큼 귀하게 다루게 되고, 나중에 어른이 되어서도 추억하며 꺼내 볼 가치가 있어.' },
+                    { type: '가격', text: '실버라는 실제 귀금속 자산 가치가 포함되어 있으므로 단순 지출이 아닌 가치 있는 투자야.' },
+                    { type: '품질', text: '피부에 닿아도 안심할 수 있는 정품 순은 소재로 변색이 적고 금속 알레르기 걱정이 전혀 없어.' },
+                    { type: '품질', text: '도금이 쉽게 벗겨지지 않는 세공 장인의 정교한 마감 처리 덕분에 세월이 흘러도 변함없는 품질이야.' },
+                    { type: '품질', text: '반지의 두께감이 묵직하고 단단하여 쉽게 휘어지거나 찌그러지지 않는 내구성을 지니고 있어.' },
+                    { type: '품질', text: '안쪽 면까지 부드럽게 곡선 가공이 되어 있어서 하루 종일 끼고 있어도 손가락에 자극이 없어.' },
+                    { type: '디자인', text: '은은하고 고급스러운 빛이 감돌아서 내 손가락을 가장 아름답고 반짝이게 꾸며주기 때문이야.' },
+                    { type: '디자인', text: '클래식하면서도 모던한 감각의 디자인이라 학교 갈 때나 격식 있는 자리에 모두 잘 어울려.' },
+                    { type: '디자인', text: '섬세하게 각인된 정교한 문양이 볼 때마다 감탄을 자아내며 내 세련된 안목을 증명해 줘.' },
+                    { type: '디자인', text: '유행을 타지 않는 심플하고 영롱한 디자인이라 세월이 지나도 유치해 보이지 않는 우아함이 있어.' },
+                    { type: '브랜드', text: '정품 예쁜 고급 상자 포장부터 전용 보증서까지 확실하게 챙겨주는 전문 주얼리 메이커라 신뢰해.' },
+                    { type: '브랜드', text: '이름만 들어도 가치를 인정받는 브랜드 제품이라 선물 받거나 착용했을 때의 만족감이 남달라.' },
+                    { type: '브랜드', text: '전문 주얼리 디자이너들이 고유의 철학을 담아 출시한 컬렉션이라 소장할 명분이 확실해.' },
+                    { type: '브랜드', text: '가짜 이미테이션이 아닌 공식 매장에서 철저하게 정품 인증을 마친 고급 메이커라 믿음이 가.' }
+                ]
+            },
+            electronics: {
+                opt1: [
+                    { type: '가격', text: '온라인 강의 청취나 단순 소리 재생 용도라 전자 소모품에 너무 많은 예산을 쓰고 싶지 않아.' },
+                    { type: '가격', text: '기기 성능은 가격 대비 이 정도면 충분! 저렴한 단가로 대만족을 이끌어내는 극강의 가성비야.' },
+                    { type: '가격', text: '이어폰은 잃어버리거나 단선되기 쉬운데, 가격이 착해서 고장 나도 속상해하지 않고 새로 사기 편해.' },
+                    { type: '가격', text: '전자기기에 큰 돈을 투자하는 것보다 아낀 돈을 모아 내 미래를 위한 다른 곳에 유용하게 쓰고 싶어.' },
+                    { type: '품질', text: '매번 충전해야 하는 번거로움이나 배터리 방전 걱정 없이, 선만 연결하면 곧바로 소리가 나와서 편해.' },
+                    { type: '품질', text: '복잡한 블루투스 페어링 오류나 무선 주파수 혼선 염려가 적은 정직하고 단순한 유선 구조라 튼튼해.' },
+                    { type: '품질', text: '전자파 노출 걱정이 훨씬 적고 배터리가 팽창할 위험성도 없는 매우 안전하고 직관적인 장치야.' },
+                    { type: '품질', text: '기계 조작이 서툰 사람도 단자 스위치만 꽂으면 작동하니까 직관적이고 수명이 길어 만족스러워.' },
+                    { type: '디자인', text: '선이 길게 내려오는 고전적 형태가 주는 특유의 레트로하고 아날로그적인 Y2K 분위기가 맘에 들어.' },
+                    { type: '디자인', text: '헤드폰 본체가 작고 가벼워서 목에 걸쳤을 때 과하지 않고 귀여운 미니멀 포인트를 줄 수 있어.' },
+                    { type: '디자인', text: '화려한 LED 불빛 대신 차분하고 매트한 단색 컬러로 마감되어 단정하고 질리지 않는 멋이 있어.' },
+                    { type: '디자인', text: '폴딩 구조로 콤팩트하게 접히기 때문에 작은 가방에도 쏙 들어가는 실용적인 외형 디자인이야.' },
+                    { type: '브랜드', text: '브랜드 로고 값 때문에 붙은 가격 거품 대신 알맹이 기능만 정직하게 살린 중소기업 가성비 제품이 좋아.' },
+                    { type: '브랜드', text: '유명 대기업 상표의 노예가 되지 않고, 실질적인 스펙 위주로 꼼꼼하게 따져본 주체적인 선택이야.' },
+                    { type: '브랜드', text: '인터넷 커뮤니티에서 실사용자들의 입소문만으로 검증된 숨은 음향 강소기업의 명작이라 선택했어.' },
+                    { type: '브랜드', text: '대량 생산형 메이커가 주는 일률적인 느낌보다 담백하고 소박한 가성비 전문 제조사가 신뢰가 가.' }
+                ],
+                opt2: [
+                    { type: '가격', text: '매일 오랜 시간 음악을 듣고 인강을 청취하는 가장 중요한 메인 기기니까 과감히 투자할 가치가 커.' },
+                    { type: '가격', text: '처음엔 비싸게 느껴져도 뛰어난 내구성과 만족감으로 수년간 사용하면 결국 돈 값을 채우는 셈이야.' },
+                    { type: '가격', text: '고급 음향 장비가 제공하는 완벽한 청각 보호 기능 기술을 고려하면 안전 비용으로 아깝지 않아.' },
+                    { type: '가격', text: '음악을 사랑하는 나에게 주는 최고의 선물이자 삶의 질을 높여주는 가치 중심의 확실한 소비야.' },
+                    { type: '품질', text: '귀가 편안한 풍부한 저음 오디오는 물론, 주변 소음을 완벽히 차단하는 인공지능 노이즈 캔슬링이 완벽해.' },
+                    { type: '품질', text: '한 번 충전으로 최대 40시간 연속 재생이 가능한 대용량 배터리와 초고속 충전 기술력이 탑재되어 있어.' },
+                    { type: '품질', text: '고급 가죽 이어패드를 사용하여 오래 착용해도 요다 현상이나 귀 통증 없이 침대 위처럼 안락해.' },
+                    { type: '품질', text: '스마트폰, 노트북에 동시에 연결되는 멀티포인트 기능과 끊김 없는 무선 연결 품질이 압도적이야.' },
+                    { type: '디자인', text: '요즘 목에 걸치기만 해도 스트릿 패션 스타일이 완성되는 감각적이고 미래지향적인 아이콘 디자인이야.' },
+                    { type: '디자인', text: '세련된 무광 메탈 테두리와 유려한 곡선 마감이 내 트렌디한 감성과 안목을 대변해 주기 때문이야.' },
+                    { type: '디자인', text: '착용했을 때 머리 모양을 예쁘게 잡아주는 인체공학적 핏감과 현대적인 컬러 라인업이 완벽해.' },
+                    { type: '디자인', text: '버튼들이 보이지 않게 숨겨진 터치 패드 제어 방식이라 외관이 극도로 깔끔하고 세련돼 보여.' },
+                    { type: '브랜드', text: '세계적인 음향 전문 글로벌 최고 권위의 브랜드 제품이라 독보적인 기술력과 명성이 보장돼.' },
+                    { type: '브랜드', text: '전국 어디서나 신속하고 친절하게 정품 수리를 받을 수 있는 대기업의 완벽한 AS 망을 신뢰해.' },
+                    { type: '브랜드', text: '오랜 시간 오디오 역사 명맥을 이어온 명품 메이커 로고가 심볼로 박혀있어 메고 있으면 당당해져.' },
+                    { type: '브랜드', text: '수만 명의 전문가와 유튜버들이 입을 모아 극찬하고 추천하는 공인된 글로벌 베스트셀러 브랜드 제품이야.' }
+                ]
+            },
+            clothes: {
+                opt1: [
+                    { type: '가격', text: '옷은 한 철 유행이 빨리 지나가고 체형도 금방 자라니까 매일 편하게 갈아입을 착한 가격이 중요해.' },
+                    { type: '가격', text: '비싼 옷 한 벌 가격으로 다양한 색상의 가성비 후드티를 여러 벌 사서 다채롭게 코디하는 게 똑똑해.' },
+                    { type: '가격', text: '학교 생활관이나 학원에서 활동할 때 이물질이 묻어도 화가 나지 않을 합리적인 가격이라 편안해.' },
+                    { type: '가격', text: '의류 지출 비용을 최소화하고 남은 예산으로 내가 진정 필요로 하는 문화 생활에 보태고 싶어.' },
+                    { type: '품질', text: '매일 세탁기에 넣고 막 돌려도 옷감 변형이 없고, 부드러운 면 원단이라 실내 활동 시 피로감이 없어.' },
+                    { type: '품질', text: '두께가 적당해서 봄, 여름, 가을, 겨울 사계절 내내 레이어드하여 입을 수 있는 실용성이 뛰어난 품질이야.' },
+                    { type: '품질', text: '지퍼나 시보리 밴딩이 너무 조이지 않고 유연해서 일상생활이나 운동할 때 움직임이 엄청 자유로워.' },
+                    { type: '품질', text: '가볍고 통기성이 좋은 원단이라 땀 흡수가 잘 되고 피부 트러블을 유발하지 않는 무해한 소재야.' },
+                    { type: '디자인', text: '과도한 상표나 어지러운 그래픽 없이 깔끔한 무지 패턴이라 어떤 하의에 받쳐 입어도 찰떡 코디가 돼.' },
+                    { type: '디자인', text: '체형을 자연스럽게 커버해 주는 베이직 오버핏 디자인이라 유행을 타지 않고 매년 꺼내 입기 좋아.' },
+                    { type: '디자인', text: '단정하고 베이직한 실루엣이라 학교 등교 룩이나 독서실 룩으로 가장 튀지 않고 편안한 인상을 줘.' },
+                    { type: '디자인', text: '기본에 충실한 미니멀 디자인이라 겉에 패딩이나 자켓을 걸쳐 입어도 내부 레이어드로 완벽해.' },
+                    { type: '브랜드', text: '화려한 메이커 로고 값보다는 원가와 실용성을 먼저 생각하는 지혜롭고 똑똑한 실속파 소비를 선호해.' },
+                    { type: '브랜드', text: '유명 브랜드의 마케팅 광고에 현혹되지 않고 옷 본연의 순수한 가치만 보고 판단한 주관 있는 선택이야.' },
+                    { type: '브랜드', text: '특정 브랜드 메이커에 종속되지 않는 소박하고 대중적인 스파(SPA) 브랜드만의 편안함이 마음에 들어.' },
+                    { type: '브랜드', text: '상표명이 크게 노출되지 않아 옷 자체가 아닌 내 본연의 매력을 보여줄 수 있는 순수한 옷이라 좋아.' }
+                ],
+                opt2: [
+                    { type: '가격', text: '외출할 때 주로 입는 메인 후드티는 가격을 더 주더라도 제대로 된 고품질 옷 한 벌을 사서 오래 입어야 해.' },
+                    { type: '가격', text: '옷의 핏과 원단 퀄리티에서 오는 아우라는 저렴한 옷이 따라올 수 없기에 그에 맞는 대가를 치른 거야.' },
+                    { type: '가격', text: '몇 번 입고 늘어나 버리는 옷보다 가격대가 있는 정품을 사서 수년간 단정하게 유지하는 게 결과적으로 이득이야.' },
+                    { type: '가격', text: '내가 좋아하는 패션 아이콘 브랜드에 투자함으로써 느끼는 심리적 만족감과 행복의 가치가 더 크기 때문이야.' },
+                    { type: '품질', text: '수십 번 세탁해도 목 부위 시보리가 전혀 늘어나지 않고 안감 보풀이 생기지 않는 탄탄한 전문 공정 직조야.' },
+                    { type: '품질', text: '원단이 묵직하고 두꺼워서 입었을 때 후드 모자 각과 전체적인 체형 핏을 칼같이 잡아주는 하이엔드 퀄리티야.' },
+                    { type: '품질', text: '이중 박음질 처리가 완벽하여 격렬한 댄스나 스포츠 활동 시에도 뜯어질 염려가 없는 명품 내구성을 자랑해.' },
+                    { type: '품질', text: '프리미엄 코튼 소재와 부드러운 특수 기모 공법을 적용해 맨살에 닿아도 까슬거림 없이 아주 포근하고 따뜻해.' },
+                    { type: '디자인', text: '나를 표현하는 세련된 고유의 시그니처 배색과 로고 배치가 내 전체 이미지를 고급스럽게 만들어 줘.' },
+                    { type: '디자인', text: '어깨 라인이 예쁘게 떨어지는 특유의 패턴 설계 디자인 덕분에 비율이 좋아 보이고 트렌디해 보여.' },
+                    { type: '디자인', text: '스트릿 스트리트 감성이 가득 묻어나는 오리지널 그래픽 디자인이 적용되어 입고 나가면 시선 집중이야.' },
+                    { type: '디자인', text: '주머니 위치나 자수 디테일 하나까지 디자이너의 섬세한 손길이 느껴지는 독보적인 실루엣을 자랑해.' },
+                    { type: '브랜드', text: '가슴과 소매에 선명히 새겨진 세계적 유명 스포츠 메이커 로고가 주는 신뢰감과 멋에 완전히 반했어.' },
+                    { type: '브랜드', text: '브랜드가 지닌 고유의 역사와 스포츠 정신, 힙한 헤리티지 덕분에 옷을 입는 내내 자부심과 당당함이 생겨.' },
+                    { type: '브랜드', text: '이미 수많은 전 세계 트렌드 세터들과 셀럽들이 착용하여 멋과 가치가 완벽히 공인된 네임드 메이커 제품이야.' },
+                    { type: '브랜드', text: '철저한 정품 유통 경로를 통해 가품 걱정 없이 당당하게 구매한 브랜드 라인업이라 소장 가치가 넘쳐.' }
+                ]
+            },
+            sports: {
+                opt1: [
+                    { type: '가격', text: '놀이터나 공원 바닥에서 타다 보면 금방 긁히고 까질 야외 장난감이라 가성비 중고가 훨씬 경제적이야.' },
+                    { type: '가격', text: '새 상품은 가격이 너무나 부담스러운데, 아주 저렴한 금액으로 라이딩의 재미를 만끽할 수 있는 최고의 딜이야.' },
+                    { type: '가격', text: '가격 거품을 완벽히 제거했기 때문에 장비를 험하게 타는 입문 단계에서 심리적으로 가장 속 편한 선택이야.' },
+                    { type: '가격', text: '스포츠 레저 기구에 과한 돈을 쓰기보단 아낀 돈으로 보호 장구나 헬멧 같은 필수 안전 용품을 사겠어.' },
+                    { type: '품질', text: '이전 사용자가 이미 부드럽게 길을 들여놓은 덕분에 바퀴 회전이나 핸들 조향이 뻑뻑하지 않고 매끄러워.' },
+                    { type: '품질', text: '기본 프레임 구조가 투박하지만 통철로 되어 있어 웬 충격에는 찌그러지거나 부러지지 않는 통뼈 내구성이야.' },
+                    { type: '품질', text: '배터리나 복잡한 LED 전기 회로가 없기 때문에 물기가 있는 땅을 밟아도 고장 날 부품이 없어 관리가 편해.' },
+                    { type: '품질', text: '바퀴가 큼직하고 중심축이 낮게 설계되어 있어서 초보자도 안정적으로 중심을 잡고 속도를 즐기기에 충분해.' },
+                    { type: '디자인', text: '빈티지하고 자연스러운 손때 묻은 흠집 흔적들이 오히려 거칠고 멋진 익스트림 스포츠 감성을 자극해.' },
+                    { type: '디자인', text: '군더더기 없는 올드스쿨 스타일의 클래식한 외형이라 유행을 타지 않고 세련된 느낌을 유지해 줘.' },
+                    { type: '디자인', text: '화려한 색상 대신 어두운 톤의 섀시 컬러라 먼지나 흙탕물이 튀어도 더러워 보이지 않아 관리가 용이해.' },
+                    { type: '디자인', text: '군용 장비처럼 단순 명료하게 딱 떨어지는 차체 실루엣이 주는 투박하면서도 남성적인 멋이 일품이야.' },
+                    { type: '브랜드', text: '유행하는 고가 브랜드의 거품 낀 마케팅 이름값을 배제하고 알짜배기 작동 성능만 보고 고른 소비야.' },
+                    { type: '브랜드', text: '메이커 네임밸류보다는 내가 직접 타보고 발로 구르며 느끼는 손맛과 실용성을 최고 가치로 여겨.' },
+                    { type: '브랜드', text: '대기업 이름이 없어도 오랫동안 동네 아이들에게 사랑받아온 숨은 로컬 조립 업체의 제품이라 신뢰해.' },
+                    { type: '브랜드', text: '남들의 시선이나 브랜드 로고에 연연하지 않는 나만의 독자적인 가성비 중심 주관을 보여주는 선택이야.' }
+                ],
+                opt2: [
+                    { type: '가격', text: '야외 씽씽 달리는 속도감 있는 스포츠 기구는 나의 신체 안전을 위해 돈을 아끼지 않고 최고를 사야 해.' },
+                    { type: '가격', text: '높은 단가만큼 프리미엄 신소재와 부품이 아낌없이 들어가서 큰 비용을 지불하고 구매할 명분이 확실해.' },
+                    { type: '가격', text: '잔고장으로 수리비를 계속 지출하느니 처음부터 완벽한 신형 정품을 사서 스트레스 없이 타는 게 이득이야.' },
+                    { type: '가격', text: '동네에서 가장 최신형의 킥보드를 소유함으로써 얻는 짜릿한 성취감과 행복은 돈으로 바꿀 수 없어.' },
+                    { type: '품질', text: '항공기용 고강도 알루미늄 프레임과 충격을 흡수하는 전후방 서스펜션 기능으로 안전성이 완벽해.' },
+                    { type: '품질', text: '높낮이 조절 레버가 미세하고 견고하게 물리며 유격이 전혀 없어 고속 주행 시에도 흔들림 없이 탄탄해.' },
+                    { type: '품질', text: '손을 놓으면 자동으로 감속을 도와주는 풋 브레이크와 핸들 제동 장치가 완벽히 연동되어 제동력이 우수해.' },
+                    { type: '품질', text: '최고급 광폭 베어링 바퀴를 채택하여 한 번의 발구름으로도 엄청나게 멀리 미끄러지듯 나아가는 주행감이야.' },
+                    { type: '디자인', text: '야간 주행 시 바퀴에서 화려한 자가발전 고휘도 LED 광원 불빛이 번쩍여서 골목길에서 단연 가장 돋보여.' },
+                    { type: '디자인', text: '날렵하고 미래지향적인 유선형 에어로 다이내믹 외관과 네온 컬러 포인트가 시선을 압도하기 때문이야.' },
+                    { type: '디자인', text: '발판 안쪽에 멋진 그라피티 아트 패드가 부착되어 있어 타지 않고 세워만 두어도 인테리어 소품 같아.' },
+                    { type: '디자인', text: '핸들 폴딩 버클 시스템이 세련되게 히든 처리되어 전체적인 실루엣이 한 정형의 유기적인 조각품 같아.' },
+                    { type: '브랜드', text: '세계적인 글로벌 완구 국가 안전 마크(KC인증)를 전격 통과한 업계 부동의 1위 명품 스포츠 메이커야.' },
+                    { type: '브랜드', text: '사고 예방 기술 특허를 다수 보유한 전문 제조 브랜드라 아이를 가진 부모님들도 백번 믿고 추천해 줘.' },
+                    { type: '브랜드', text: '브랜드 자체 고객 만족 센터를 통해 소모성 바퀴나 브레이크 패드를 상시 정품으로 교체 받을 수 있어 든든해.' },
+                    { type: '브랜드', text: '명품 메이커가 지닌 독보적인 신뢰도 덕분에 타는 내내 프리미엄 서비스를 받는 듯한 기분을 누릴 수 있어.' }
+                ]
+            }
+        };
+
+        let userSelections = { stationery: null, bag: null, accessory: null, electronics: null, clothes: null, sports: null };
+        let currentCategory = ''; let tempItem = ''; let tempOptionNum = 1; let tempCriteria = '';
+        let pendingCategory = null; // 커스텀 팝업용 대기 변수 추가
+        
+        // 초기화 (두 영역 모두)
+        window.onload = function() {
+            initChart(); // Chart Init
+            
+            // Game Init
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('data')) {
+                try {
+                    const decodedData = decodeURIComponent(atob(urlParams.get('data')));
+                    userSelections = JSON.parse(decodedData);
+                    showFinalResult();
+                } catch(e) { console.error('데이터 로드 실패', e); }
+            }
+        };
+
+        function nextScreen(screenId) {
+            document.querySelectorAll('.game-screen').forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            // 이동할 때마다 스크롤 조금 내려서 모바일 편의성 향상
+            document.getElementById('shopping-game-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function showComparison(category) {
+            if (userSelections[category] !== null) {
+                pendingCategory = category;
+                document.getElementById('custom-confirm-modal').classList.remove('hidden');
+                return;
+            }
+            proceedWithComparison(category);
+        }
+
+        function closeConfirmModal(isConfirm) {
+            document.getElementById('custom-confirm-modal').classList.add('hidden');
+            if (isConfirm && pendingCategory) {
+                proceedWithComparison(pendingCategory);
+            }
+            pendingCategory = null;
+        }
+
+        function proceedWithComparison(category) {
+            const warningEl = document.getElementById('reselect-warning');
+            if (userSelections[category] !== null) {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+            
+            currentCategory = category; const data = productsData[category];
+            document.getElementById('compare-subtitle').innerText = data.title + ' - 두 상품의 가격을 비교해보세요!';
+            document.getElementById('opt1-emoji').innerText = data.opt1.emoji;
+            document.getElementById('opt1-name').innerText = data.opt1.name;
+            document.getElementById('opt1-desc').innerText = data.opt1.desc;
+            document.getElementById('opt1-price').innerText = data.opt1.price;
+            document.getElementById('opt2-emoji').innerText = data.opt2.emoji;
+            document.getElementById('opt2-name').innerText = data.opt2.name;
+            document.getElementById('opt2-desc').innerText = data.opt2.desc;
+            document.getElementById('opt2-price').innerText = data.opt2.price;
+            nextScreen('screen-compare');
+        }
+
+        function selectProduct(optionNum) {
+            const data = productsData[currentCategory]; const selected = optionNum === 1 ? data.opt1 : data.opt2;
+            tempOptionNum = optionNum; tempItem = `${selected.emoji} ${selected.name} (${selected.price})`;
+            nextScreen('screen-criteria');
+        }
+
+        function selectCriteria(critName) { 
+            tempCriteria = critName; 
+            renderReasonHints(); 
+            nextScreen('screen-reason'); 
+        }
+        
+        function renderReasonHints() {
+            const hintArea = document.getElementById('hint-buttons-area'); 
+            hintArea.innerHTML = '';
+            document.getElementById('reason-error').classList.add('hidden'); // 에러 메시지 초기화
+            
+            const customBtn = document.createElement('button'); 
+            customBtn.className = 'hint-btn custom-input-btn'; 
+            customBtn.onclick = clearForCustomInput; 
+            customBtn.innerText = '✍️ [기타] 내 생각을 직접 써볼래요!'; 
+            hintArea.appendChild(customBtn);
+            
+            const optionKey = (tempOptionNum === 1) ? 'opt1' : 'opt2';
+            const hintsList = splitReasonsData[currentCategory][optionKey];
+            const filteredHints = hintsList.filter(hint => hint.type === tempCriteria);
+            
+            filteredHints.forEach(hintObj => {
+                const btn = document.createElement('button'); 
+                btn.className = 'hint-btn'; 
+                btn.innerText = `💡 "${hintObj.text}"`;
+                
+                btn.onclick = function() { 
+                    document.querySelectorAll('.hint-btn').forEach(b => {
+                        b.style.border = '2px solid #e2e8f0';
+                        b.style.backgroundColor = '#fff';
+                    });
+                    btn.style.border = '2px solid #4caf50';
+                    btn.style.backgroundColor = '#f0fff4';
+                    setReason(hintObj.text); 
+                }; 
+                hintArea.appendChild(btn);
+            });
+        }
+        
+        function setReason(text) { 
+            document.getElementById('reason-input').value = text; 
+            document.getElementById('reason-error').classList.add('hidden');
+        }
+        
+        function clearForCustomInput() { 
+            document.querySelectorAll('.hint-btn').forEach(b => {
+                b.style.border = '2px solid #e2e8f0';
+                b.style.backgroundColor = '#fff';
+            });
+            const inputField = document.getElementById('reason-input'); 
+            inputField.value = ''; 
+            inputField.focus(); 
+        }
+
+        function submitReason() {
+            let reasonText = document.getElementById('reason-input').value.trim();
+            if(reasonText === '') { 
+                document.getElementById('reason-error').classList.remove('hidden');
+                return; 
+            }
+            userSelections[currentCategory] = { item: tempItem, criteria: tempCriteria, reason: reasonText };
+            
+            const cardElement = document.getElementById('cat-' + currentCategory);
+            if(cardElement) { 
+                cardElement.classList.add('completed'); 
+                if(!cardElement.querySelector('.check-badge')) { 
+                    cardElement.innerHTML += `<span class='check-badge'>✅</span>`; 
+                } 
+            }
+            
+            let completedCount = 0; 
+            for (let cat in userSelections) { if(userSelections[cat] !== null) completedCount++; }
+            document.getElementById('category-progress').innerText = `현재 진행 상황: ${completedCount} / 6 완료`;
+            
+            if(completedCount === 6) { 
+                document.getElementById('view-result-btn').disabled = false; 
+                document.getElementById('view-result-btn').innerText = '종합 영수증 확인하기 🧾 (완료!)'; 
+            }
+            
+            document.getElementById('reason-input').value = ''; 
+            nextScreen('screen-category');
+        }
+
+        function showFinalResult() {
+            const tbody = document.getElementById('receipt-body'); tbody.innerHTML = '';
+            let counts = { '가격': 0, '품질': 0, '디자인': 0, '브랜드': 0 };
+            
+            for (let cat in userSelections) {
+                const data = userSelections[cat]; 
+                const row = document.createElement('tr');
+                if (counts[data.criteria] !== undefined) { counts[data.criteria]++; }
+                
+                row.innerHTML = `<td style='font-weight:bold; text-align:center;'>${categoryNames[cat]}</td><td style='color:#2563eb; font-weight:bold;'>${data.item}</td><td style='color:#ea580c; font-weight:bold; text-align:center;'>${data.criteria}</td><td style='color:#475569; font-size:14px; line-height:1.4;'>${data.reason}</td>`;
+                tbody.appendChild(row);
+            }
+
+            let maxScore = -1; let primaryType = '';
+            for (let key in counts) {
+                if (counts[key] > maxScore) {
+                    maxScore = counts[key];
+                    primaryType = key;
+                }
+            }
+
+            let dashboardHtml = '';
+            // 5가지 성향 분석 로직
+            if (maxScore <= 2) {
+                dashboardHtml = `<div class="profile-analysis-box" style="border-left: 6px solid #8b5cf6;"><div class="profile-badge" style="background:#8b5cf6;">⚖️ 스마트 균형 소비자</div><div class="profile-title">당신은 모든 기준을 조화롭게 고려하는 균형파 소비자입니다!</div><div class="profile-desc">어느 한쪽에 치우치지 않고 가격, 품질, 디자인, 상표를 상황에 맞게 꼼꼼히 조율하여 선택하는 성숙한 안목을 가졌네요. 훌륭한 합리적 소비 습관의 기본입니다!</div></div>`;
+            } else if (primaryType === '가격') {
+                dashboardHtml = `<div class="profile-analysis-box" style="border-left: 6px solid #10b981;"><div class="profile-badge" style="background:#10b981;">💰 가성비 실속형 소비자</div><div class="profile-title">당신은 지출을 아끼는 현명한 실속파 소비자입니다!</div><div class="profile-desc">제한된 예산 안에서 돈의 가치를 극대화할 줄 아는 경제적인 지혜가 빛납니다. 충동구매를 줄이고 저축 능력을 극대화할 수 있는 튼튼한 경제 기초 체력을 갖추고 있습니다.</div></div>`;
+            } else if (primaryType === '품질') {
+                dashboardHtml = `<div class="profile-analysis-box" style="border-left: 6px solid #2196f3;"><div class="profile-badge" style="background:#2196f3;">🛠️ 퀄리티 마스터 소비자</div><div class="profile-title">당신은 오래 쓸 수 있는 가치를 알아보는 품질파 소비자입니다!</div><div class="profile-desc">물건 하나를 사더라도 튼튼함, 내구성, 성분, 실용성을 제일 먼저 눈여겨보는군요! 당장 돈을 조금 더 내더라도 장기적으로 더 이득이 되는 투자를 할 줄 아는 장기적 안목의 소비자입니다.</div></div>`;
+            } else if (primaryType === '디자인') {
+                dashboardHtml = `<div class="profile-analysis-box" style="border-left: 6px solid #ec4899;"><div class="profile-badge" style="background:#ec4899;">❤️ 트렌디 감성파 소비자</div><div class="profile-title">당신은 개성과 디자인을 사랑하는 아티스트형 소비자입니다!</div><div class="profile-desc">나의 매력을 보여주는 예쁜 색상, 일러스트, 유행 핏에 대한 소장 만족감을 가치 있게 평가하시는군요! 만족감을 통해 삶의 행복을 높일 줄 아는 감각적인 안목이 돋보입니다.</div></div>`;
+            } else if (primaryType === '브랜드') {
+                dashboardHtml = `<div class="profile-analysis-box" style="border-left: 6px solid #ea580c;"><div class="profile-badge" style="background:#ea580c;">⭐ 신뢰 중심 정품 소비자</div><div class="profile-title">당신은 안전과 브랜드 신뢰도를 중시하는 명품형 소비자입니다!</div><div class="profile-desc">수많은 사람들이 인증한 대기업의 마크, 역사, 그리고 신속한 사후관리(AS) 시스템이 주는 보장된 가치를 높게 생각하시는군요! 실패 없는 안전한 소비를 지향하는 전략적 성향입니다.</div></div>`;
+            }
+
+            document.getElementById('analysis-dashboard').innerHTML = dashboardHtml;
+            nextScreen('screen-result');
+        }
+
+        function copyResultLink() {
+            try {
+                const jsonStr = JSON.stringify(userSelections); 
+                const base64Data = btoa(encodeURIComponent(jsonStr));
+                const shareUrl = window.location.origin + window.location.pathname + '?data=' + base64Data;
+                
+                navigator.clipboard.writeText(shareUrl).then(() => { 
+                    showToast('🎉 영수증 링크가 복사되었습니다!');
+                }).catch(err => { 
+                    // Fallback UI
+                    document.getElementById('share-fallback').classList.remove('hidden');
+                    document.getElementById('share-url-input').value = shareUrl;
+                });
+            } catch(e) { showToast('링크 생성 중 오류가 발생했습니다.'); }
+        }
+
+        function resetAllGame() {
+            userSelections = { stationery: null, bag: null, accessory: null, electronics: null, clothes: null, sports: null };
+            document.getElementById('category-progress').innerText = `현재 진행 상황: 0 / 6 완료`;
+            document.getElementById('view-result-btn').disabled = true; document.getElementById('view-result-btn').innerText = '종합 영수증 확인하기 🧾';
+            document.getElementById('reselect-warning').classList.add('hidden');
+            document.getElementById('share-fallback').classList.add('hidden');
+            
+            const categories = ['stationery', 'bag', 'accessory', 'electronics', 'clothes', 'sports'];
+            categories.forEach(cat => { 
+                const card = document.getElementById('cat-' + cat); 
+                if(card) { 
+                    card.classList.remove('completed'); 
+                    const badge = card.querySelector('.check-badge'); 
+                    if(badge) badge.remove(); 
+                } 
+            });
+            window.history.replaceState({}, document.title, window.location.pathname); 
+            nextScreen('screen-start');
+        }
+
+        // 마지막 빈칸 퀴즈 정답 확인 함수
+        function checkFinalAnswer() {
+            const inputField = document.getElementById('final-answer-input');
+            const answer = inputField.value.replace(/\s/g, ''); // 띄어쓰기 제거 후 비교
+            
+            if (answer === '자신만의기준') {
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('success-container').classList.remove('hidden');
+                
+                // canvas-confetti 라이브러리 폭죽 효과
+                var duration = 3 * 1000;
+                var animationEnd = Date.now() + duration;
+                var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+                function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+                var interval = setInterval(function() {
+                    var timeLeft = animationEnd - Date.now();
+                    if (timeLeft <= 0) { return clearInterval(interval); }
+                    var particleCount = 50 * (timeLeft / duration);
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+                }, 250);
+
+                showToast('🎉 정답입니다!');
+            } else {
+                showToast('앗, 다시 한 번 생각해 볼까요? 🧐');
+                inputField.focus();
+            }
+        }
+    </script>
+</body>
+</html>
